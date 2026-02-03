@@ -1,0 +1,12 @@
+# Go
+/clawctl
+/*.exe
+*.test
+*.out
+
+# OS
+.DS_Store
+
+# Tooling
+.idea/
+.vscode/
