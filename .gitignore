@@ -1,4 +1,5 @@
 # Go
+/clawpods
 /clawctl
 /*.exe
 *.test

@@ -20,9 +20,9 @@ import (
 )
 
 const (
-	appName          = "clawctl"
+	appName          = "clawpods"
 	defaultImageTag  = "openclaw-managed:latest"
-	dockerfilePath   = "Dockerfile.openclaw"
+	dockerfilePath   = "Dockerfile.clawpods"
 	containerPortUI  = 18789
 	containerPortCvs = 18793
 )
