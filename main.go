@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"crypto/rand"
+	"embed"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -26,6 +27,9 @@ const (
 	containerPortUI  = 18789
 	containerPortCvs = 18793
 )
+
+//go:embed Dockerfile.clawpods
+var embeddedDockerfileFS embed.FS
 
 type Instance struct {
 	Name          string    `json:"name"`
@@ -603,12 +607,31 @@ func ensureImage(tag string) error {
 	if err == nil {
 		return nil
 	}
-	// Build locally.
-	if _, err2 := os.Stat(dockerfilePath); err2 != nil {
+
+	fmt.Printf("Building Docker image %s...\n", tag)
+	if _, err2 := os.Stat(dockerfilePath); err2 == nil {
+		_, _, err = runDocker("build", "-t", tag, "-f", dockerfilePath, ".")
+		return err
+	}
+
+	// When installed via `go install`, the Dockerfile isn't present on disk.
+	// Use the embedded Dockerfile and build from a temporary context.
+	dockerfile, err := embeddedDockerfileFS.ReadFile(dockerfilePath)
+	if err != nil {
 		return fmt.Errorf("missing %s (needed to build %s)", dockerfilePath, tag)
 	}
-	fmt.Printf("Building Docker image %s...\n", tag)
-	_, _, err = runDocker("build", "-t", tag, "-f", dockerfilePath, ".")
+	ctxDir, err := os.MkdirTemp("", "clawpods-dockerctx-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(ctxDir)
+
+	tmpDockerfile := filepath.Join(ctxDir, "Dockerfile")
+	if err := os.WriteFile(tmpDockerfile, dockerfile, 0o600); err != nil {
+		return err
+	}
+
+	_, _, err = runDocker("build", "-t", tag, "-f", tmpDockerfile, ctxDir)
 	return err
 }
 
